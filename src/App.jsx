@@ -1,12 +1,12 @@
 import { useState, useMemo } from "react";
-import { POSTS, LABELS, BOUNDS, STEPS, toValue, toPos, applyFilters } from "./filters.js";
+import { POSTS, LABELS, LABELERS, BOUNDS, STEPS, toValue, toPos, applyFilters } from "./filters.js";
 import { useVotes, VOTE_OPTIONS } from "./useVotes.js";
 
-function ConflictFacet({ selected, counts, onToggle }) {
+function CheckboxFacet({ title, options, selected, counts, onToggle }) {
   return (
     <fieldset>
-      <legend>Core of conflict</legend>
-      {LABELS.map(label => {
+      <legend>{title}</legend>
+      {options.map(label => {
         const on = selected.includes(label);
         const disabled = !on && counts[label] === 0;
         return (
@@ -81,26 +81,32 @@ export default function App() {
   const [upvotes, setUpvotes] = useState(BOUNDS.upvotes);
   const [comments, setComments] = useState(BOUNDS.comments);
   const [words, setWords] = useState(BOUNDS.words);
+  const [labelers, setLabelers] = useState([]);
   const [sort, setSort] = useState("default");
   const { getCount, addVote } = useVotes();
 
   const results = useMemo(
-    () => applyFilters(POSTS, { conflicts, upvotes, comments, words, query: null }),
-    [conflicts, upvotes, comments, words]);
+    () => applyFilters(POSTS, { conflicts, upvotes, comments, words, labelers, query: null }),
+    [conflicts, upvotes, comments, words, labelers]);
 
   // Facet counts: how many current results carry each label
   const counts = useMemo(
     () => Object.fromEntries(LABELS.map(l => [l, results.filter(p => p.conflicts.includes(l)).length])),
     [results]);
 
+  const labelerCounts = useMemo(() => {
+    const others = applyFilters(POSTS, { conflicts, upvotes, comments, words, labelers: [], query: null });
+    return Object.fromEntries(LABELERS.map(l => [l, others.filter(p => p.labeler === l).length]));
+  }, [conflicts, upvotes, comments, words]);
+
   const shown = useMemo(() => {
     if (sort === "default") return results;
     return [...results].sort((a, b) => b[sort] - a[sort]);
   }, [results, sort]);
 
-  const toggle = l => setConflicts(c => c.includes(l) ? c.filter(x => x !== l) : [...c, l]);
+  const toggleIn = setter => l => setter(c => c.includes(l) ? c.filter(x => x !== l) : [...c, l]);
   const reset = () => {
-    setConflicts([]); setUpvotes(BOUNDS.upvotes); setComments(BOUNDS.comments); setWords(BOUNDS.words);
+    setConflicts([]); setUpvotes(BOUNDS.upvotes); setComments(BOUNDS.comments); setWords(BOUNDS.words); setLabelers([]);
   };
 
   return (
@@ -108,7 +114,10 @@ export default function App() {
       <header><h1>Am I the Asshole? Post Browser</h1></header>
       <div className="layout">
         <aside>
-          <ConflictFacet selected={conflicts} counts={counts} onToggle={toggle} />
+          <CheckboxFacet title="Core of conflict" options={LABELS} selected={conflicts} counts={counts}
+            onToggle={toggleIn(setConflicts)} />
+          <CheckboxFacet title="Labeled by" options={LABELERS} selected={labelers} counts={labelerCounts}
+            onToggle={toggleIn(setLabelers)} />
           <RangeFacet label="Upvotes" bounds={BOUNDS.upvotes} value={upvotes} onChange={setUpvotes} />
           <RangeFacet label="Comments" bounds={BOUNDS.comments} value={comments} onChange={setComments} />
           <RangeFacet label="Word count" bounds={BOUNDS.words} value={words} onChange={setWords} />

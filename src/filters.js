@@ -32,6 +32,10 @@ export const toPos = (val, [, max]) => Math.round((Math.log1p(val) / Math.log1p(
 const matchesConflicts = (p, selected) => selected.every(l => p.conflicts.includes(l)); // ALL logic
 const inRange = (v, [lo, hi]) => v >= lo && v <= hi;
 
+export const LABELERS = ["Ashi Labeled", "AI Labeled"];
+// ANY logic: each post has exactly one labeler, so ticking both boxes shows both groups
+const matchesLabelers = (p, selected) => selected.length === 0 || selected.includes(p.labeler);
+
 // Placeholder for later: return the posts BM25 ranks for the query.
 export const bm25Search = (posts, query) => posts;
 
@@ -41,5 +45,6 @@ export function applyFilters(posts, f) {
     matchesConflicts(p, f.conflicts) &&
     inRange(p.upvotes, f.upvotes) &&
     inRange(p.comments, f.comments) &&
-    inRange(p.words, f.words));
+    inRange(p.words, f.words) &&
+    matchesLabelers(p, f.labelers));
 }
