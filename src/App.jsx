@@ -8,12 +8,13 @@ function CheckboxFacet({ title, options, selected, counts, onToggle }) {
       <legend>{title}</legend>
       {options.map(label => {
         const on = selected.includes(label);
-        const disabled = !on && counts[label] === 0;
+        const count = counts?.[label];           // undefined when counts isn't passed
+        const disabled = !on && count === 0;     // only disable when we know the count is 0
         return (
           <label key={label} className={"check" + (disabled ? " off" : "")}>
             <input type="checkbox" checked={on} disabled={disabled} onChange={() => onToggle(label)} />
             {label}
-            <span className="count">{counts[label]}</span>
+            {count !== undefined && <span className="count">{count}</span>}
           </label>
         );
       })}
@@ -111,12 +112,12 @@ export default function App() {
 
   return (
     <>
-      <header><h1>Am I the Asshole? Post Browser</h1></header>
+      <header><h1>Are They The Asshole?</h1></header>
       <div className="layout">
         <aside>
           <CheckboxFacet title="Core of conflict" options={LABELS} selected={conflicts} counts={counts}
             onToggle={toggleIn(setConflicts)} />
-          <CheckboxFacet title="Labeled by" options={LABELERS} selected={labelers} counts={labelerCounts}
+          <CheckboxFacet title="Labeled by" options={LABELERS} selected={labelers}
             onToggle={toggleIn(setLabelers)} />
           <RangeFacet label="Upvotes" bounds={BOUNDS.upvotes} value={upvotes} onChange={setUpvotes} />
           <RangeFacet label="Comments" bounds={BOUNDS.comments} value={comments} onChange={setComments} />
